@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم MR.Server.tv — الإعدادات عن بُعد</title>
+<style>
+  :root{
+    --bg:#08090c; --card:#12141a; --card2:#171a22; --line:#262b38;
+    --text:#f2f4f8; --muted:#9aa3b5; --accent:#22d3ee; --accent2:#7c3aed;
+    --gold:#e2b753; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#1b1140 0,var(--bg) 55%);
+       color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 16px 64px}
+  header{text-align:center;padding:18px 0 6px}
+  header h1{margin:0;font-size:28px}
+  header h1 .tv{color:var(--accent)}
+  header p{color:var(--muted);margin:6px 0 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+        padding:20px;margin-top:18px}
+  .card h2{margin:0 0 4px;font-size:19px}
+  .card .hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+  label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+  input[type=text],input[type=number],input[type=password],input[type=url],
+  select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);
+    border-radius:10px;color:var(--text);padding:10px 12px;font-size:15px;font-family:inherit}
+  textarea{min-height:74px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+  .ltr{direction:ltr;text-align:left;font-family:Consolas,Menlo,monospace;font-size:14px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  .switch{display:flex;align-items:center;gap:10px;margin-top:14px;cursor:pointer;
+          color:var(--text);font-size:15px}
+  .switch input{width:20px;height:20px;accent-color:var(--accent)}
+  .host-row{display:grid;grid-template-columns:150px 1fr 1fr auto;gap:10px;align-items:end;
+            border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;
+            background:var(--card2)}
+  @media(max-width:720px){.host-row{grid-template-columns:1fr}}
+  button{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;
+         border-radius:10px;padding:11px 20px;font-size:15px;font-family:inherit;
+         cursor:pointer;font-weight:600}
+  button.secondary{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+  button.danger{background:transparent;border:1px solid var(--bad);color:var(--bad);
+                padding:8px 14px}
+  button:active{transform:scale(.98)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  pre{background:#0a0c10;border:1px solid var(--line);border-radius:12px;padding:14px;
+      overflow:auto;direction:ltr;text-align:left;font-size:13px;max-height:340px}
+  code{background:#0a0c10;border:1px solid var(--line);border-radius:6px;padding:1px 7px;
+       direction:ltr;display:inline-block;font-size:13px}
+  .note{border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .note.warn{background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.45)}
+  .note.ok{background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.45)}
+  .note.info{background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.4)}
+  .note.bad{background:rgba(248,113,113,.09);border:1px solid rgba(248,113,113,.45)}
+  #warnings .note{margin-top:8px}
+  ol,ul{padding-inline-start:22px;margin:8px 0}
+  #lock{position:fixed;inset:0;background:rgba(4,5,8,.96);display:none;
+        align-items:center;justify-content:center;z-index:50;padding:16px}
+  #lock .box{background:var(--card);border:1px solid var(--line);border-radius:16px;
+             padding:28px;max-width:380px;width:100%;text-align:center}
+  .small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <div class="box">
+    <h2>🔒 الصفحة مقفولة</h2>
+    <p class="small">ده قفل محلي على الجهاز ده بس، عشان محدش يفتح الصفحة بالصدفة.
+       هو <b>مش حماية حقيقية</b> — الحماية الحقيقية هي حساب الاستضافة ومفتاح التوقيع.</p>
+    <input type="password" id="lockPassword" placeholder="كلمة السر المحلية" autocomplete="current-password">
+    <div class="actions" style="justify-content:center">
+      <button id="unlockBtn">فتح</button>
+    </div>
+    <p class="small" id="lockError" style="color:var(--bad)"></p>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <h1>MR.Server<span class="tv">.tv</span> — لوحة الإعدادات عن بُعد</h1>
+    <p>غيّر الهوستات والإعلانات والصيانة والتحديث الإجباري من هنا، نزّل ملف
+       <code>config.json</code> وارفعه على الاستضافة، والتطبيق هيقراه لوحده.</p>
+  </header>
+
+  <div class="card">
+    <h2>١) استيراد إعدادات حالية (اختياري)</h2>
+    <p class="hint">لو عندك ملف <code>config.json</code> شغال دلوقتي، حمّله هنا عشان
+       تعدّل عليه بدل ما تبدأ من الصفر.</p>
+    <div class="actions">
+      <button class="secondary" id="importBtn">📂 اختيار ملف config.json</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <label for="importText">…أو الصق محتوى الملف هنا</label>
+    <textarea id="importText" class="ltr" placeholder='{"version": 1, ...}'></textarea>
+    <div class="actions"><button class="secondary" id="importTextBtn">استيراد من النص</button></div>
+    <p class="small" id="importMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>٢) الإعدادات الأساسية</h2>
+    <p class="hint">كل مرة تنشر تعديل جديد، زوّد «رقم نسخة الإعدادات» واحد على الأقل —
+       التطبيق بيرفض أي ملف رقمه أقل من اللي عنده، حمايةً من الرجوع لنسخة قديمة بالغلط.</p>
+    <div class="row">
+      <div>
+        <label for="version">رقم نسخة الإعدادات (version)</label>
+        <input type="number" id="version" min="1" step="1" value="1">
+      </div>
+      <div>
+        <label for="defaultTheme">الثيم الافتراضي للمستخدمين الجداد (defaultTheme)</label>
+        <select id="defaultTheme">
+          <option value="">بدون تغيير (ثيم النسخة)</option>
+          <option value="style_ai" selected>ذكاء اصطناعي (style_ai)</option>
+          <option value="style_3d">ثلاثي الأبعاد (style_3d)</option>
+          <option value="style_normal">عادي (style_normal)</option>
+          <option value="style_classic">كلاسيكي (style_classic)</option>
+          <option value="style_modern">مودرن (style_modern)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>٣) هوستات السيرفرات</h2>
+    <p class="hint">سطر لكل براند: الهوست الأساسي، وهوستات بديلة (احتياطية) مفصولة بفاصلة
+       بيجرّبها التطبيق لو الأساسي وقف. اكتب الهوست كامل بالبروتوكول والبورت،
+       مثال: <code>http://host1.example.com:8080</code></p>
+    <div id="hosts"></div>
+    <div class="actions"><button class="secondary" id="addHostBtn">➕ إضافة براند</button></div>
+  </div>
+
+  <div class="card">
+    <h2>٤) إعلان للمستخدمين</h2>
+    <p class="hint">رسالة بتظهر جوه التطبيق (عرض جديد، تنبيه، تهنئة…). اقفلها لما تخلص.</p>
+    <label class="switch"><input type="checkbox" id="annEnabled"> إظهار الإعلان</label>
+    <label for="annText">نص الإعلان</label>
+    <textarea id="annText" maxlength="500" placeholder="أهلاً بيكم…"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>٥) وضع الصيانة</h2>
+    <p class="hint">لما تفعّله، التطبيق بيوقف ويعرض رسالة الصيانة بدل الدخول.
+       استخدمه وقت نقل السيرفر أو إصلاح عطل، واقفله أول ما تخلص.</p>
+    <label class="switch"><input type="checkbox" id="maintEnabled"> تفعيل وضع الصيانة</label>
+    <label for="maintMessage">رسالة الصيانة</label>
+    <textarea id="maintMessage" maxlength="500"
+      placeholder="بنعمل صيانة سريعة دلوقتي، هنرجع خلال وقت قصير إن شاء الله."></textarea>
+  </div>
+
+  <div class="card">
+    <h2>٦) التحديث الإجباري</h2>
+    <p class="hint">أي نسخة رقمها (versionCode) أقل من الرقم ده هتتطلب تحديث قبل ما تكمل.
+       سيبه <b>صفر</b> لو مش عاوز تحديث إجباري. لازم تحط رابط تحديث HTTPS شغال.</p>
+    <div class="row">
+      <div>
+        <label for="minVersionCode">أقل versionCode مسموح (minVersionCode)</label>
+        <input type="number" id="minVersionCode" min="0" step="1" value="0">
+      </div>
+      <div>
+        <label for="updateUrl">رابط التحديث (updateUrl)</label>
+        <input type="url" id="updateUrl" class="ltr" placeholder="https://example.com/app.apk">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>٧) التوقيع (اختياري — لكنه الأأمن)</h2>
+    <p class="hint">لو فعّلت التوقيع في نسخة التطبيق (حطيت المفتاح العام في البيلد)،
+       التطبيق مش هيقبل غير ملف موقّع بمفتاحك الخاص، حتى لو حد اخترق الاستضافة.
+       التوقيع بيتحسب على محتوى الملف كله ما عدا خانة <code>signature</code> نفسها،
+       بصيغة موحّدة (مفاتيح مرتّبة، بدون مسافات) — فأي تعديل بعد التوقيع بيبوّظه
+       ولازم توقّع من جديد. الشرح الكامل والأوامر في ملف <code>REMOTE-CONFIG.md</code>.</p>
+    <div class="note warn">⚠️ المفتاح الخاص <b>ما يترفعش على الاستضافة أبدًا</b> ولا يتبعت لحد.
+      التوقيع هنا بيحصل جوه متصفحك بس، والمفتاح مش بيتبعت لأي مكان ولا بيتحفظ.</div>
+    <label for="privateKey">المفتاح الخاص (PEM — اختياري، للتوقيع من هنا)</label>
+    <textarea id="privateKey" class="ltr" rows="4"
+      placeholder="-----BEGIN PRIVATE KEY-----&#10;…&#10;-----END PRIVATE KEY-----"></textarea>
+    <div class="actions">
+      <button class="secondary" id="signBtn">✍️ توقيع الإعدادات الحالية</button>
+      <button class="secondary" id="canonicalBtn">تنزيل النص القانوني للتوقيع بـ openssl</button>
+    </div>
+    <label for="signature">التوقيع (signature — Base64)</label>
+    <textarea id="signature" class="ltr" rows="3"
+      placeholder="سيبه فاضي لو مش مفعّل التوقيع في التطبيق"></textarea>
+    <p class="small" id="signMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>٨) المعاينة والتنزيل</h2>
+    <p class="hint">ده محتوى ملف <code>config.json</code> اللي هيتنزّل. راجعه، نزّله،
+       وارفعه على الاستضافة مكان الملف القديم (نفس الاسم ونفس الرابط).</p>
+    <div id="warnings"></div>
+    <pre id="preview" dir="ltr"></pre>
+    <div class="actions">
+      <button id="downloadBtn">⬇️ تنزيل config.json</button>
+      <button class="secondary" id="copyBtn">نسخ المحتوى</button>
+      <button class="secondary" id="bumpBtn">زوّد رقم النسخة +١</button>
+    </div>
+    <p class="small" id="downloadMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>٩) قفل الصفحة بكلمة سر (محلي فقط)</h2>
+    <p class="hint">دي مجرد شاشة قفل على الجهاز ده عشان محدش يفتح الصفحة بالصدفة.
+       <b>هي مش حماية حقيقية</b>: أي حد معاه ملف الصفحة أو حساب الاستضافة يقدر يتجاوزها،
+       والحماية الحقيقية هي كلمة سر حساب الاستضافة + توقيع الملف. ما تعتمدش عليها لوحدها.</p>
+    <div class="row">
+      <div>
+        <label for="newLockPassword">كلمة سر محلية جديدة</label>
+        <input type="password" id="newLockPassword" autocomplete="new-password">
+      </div>
+      <div class="actions" style="align-items:flex-end">
+        <button class="secondary" id="setLockBtn">تفعيل القفل</button>
+        <button class="danger" id="removeLockBtn">إلغاء القفل</button>
+      </div>
+    </div>
+    <p class="small" id="lockMsg"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- canonical JSON: must match RemoteConfig.kt byte for byte ---------- */
+function escapeString(s){
+  let out = '"';
+  for (const ch of s){
+    const c = ch.codePointAt(0);
+    if (ch === '"') out += '\\"';
+    else if (ch === '\\') out += '\\\\';
+    else if (ch === '\b') out += '\\b';
+    else if (ch === '\f') out += '\\f';
+    else if (ch === '\n') out += '\\n';
+    else if (ch === '\r') out += '\\r';
+    else if (ch === '\t') out += '\\t';
+    else if (c < 0x20) out += '\\u' + c.toString(16).padStart(4,'0');
+    else out += ch;
+  }
+  return out + '"';
+}
+function canonical(v){
+  if (v === null || v === undefined) return 'null';
+  if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+  if (typeof v === 'object'){
+    return '{' + Object.keys(v).sort()
+      .map(k => escapeString(k) + ':' + canonical(v[k])).join(',') + '}';
+  }
+  if (typeof v === 'string') return escapeString(v);
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v);
+  return String(v); // boolean
+}
+
+/* ---------- host rows ---------- */
+function addHostRow(brand, host, alts){
+  const row = document.createElement('div');
+  row.className = 'host-row';
+  row.innerHTML =
+    '<div><label>اسم البراند</label>' +
+    '<input type="text" class="h-brand ltr" placeholder="mrservertv"></div>' +
+    '<div><label>الهوست الأساسي</label>' +
+    '<input type="text" class="h-host ltr" placeholder="http://host1.example.com:8080"></div>' +
+    '<div><label>هوستات بديلة (بفاصلة)</label>' +
+    '<input type="text" class="h-alts ltr" placeholder="http://host2.example.com:8080, http://host3.example.com:8080"></div>' +
+    '<button class="danger h-remove" type="button">حذف</button>';
+  row.querySelector('.h-brand').value = brand || '';
+  row.querySelector('.h-host').value = host || '';
+  row.querySelector('.h-alts').value = (alts || []).join(', ');
+  row.querySelector('.h-remove').onclick = () => { row.remove(); refresh(); };
+  $('hosts').appendChild(row);
+}
+
+/* ---------- build / validate / preview ---------- */
+function buildConfig(){
+  const hosts = {}, altHosts = {};
+  document.querySelectorAll('.host-row').forEach(row => {
+    const brand = row.querySelector('.h-brand').value.trim().toLowerCase();
+    const host = row.querySelector('.h-host').value.trim().replace(/\/+$/,'');
+    const alts = row.querySelector('.h-alts').value.split(',')
+      .map(s => s.trim().replace(/\/+$/,'')).filter(Boolean);
+    if (!brand) return;
+    if (host) hosts[brand] = host;
+    if (alts.length) altHosts[brand] = alts;
+  });
+  return {
+    version: Math.max(0, parseInt($('version').value, 10) || 0),
+    hosts: hosts,
+    altHosts: altHosts,
+    announcement: { enabled: $('annEnabled').checked, text: $('annText').value.trim() },
+    maintenance: { enabled: $('maintEnabled').checked, message: $('maintMessage').value.trim() },
+    minVersionCode: Math.max(0, parseInt($('minVersionCode').value, 10) || 0),
+    updateUrl: $('updateUrl').value.trim(),
+    defaultTheme: $('defaultTheme').value,
+    signature: $('signature').value.trim()
+  };
+}
+
+function validate(cfg){
+  const warnings = [];
+  const isUrl = u => /^https?:\/\/[^\s]+$/.test(u);
+  if (cfg.version < 1) warnings.push('رقم نسخة الإعدادات لازم يكون ١ أو أكتر، وزوّده مع كل نشر جديد.');
+  Object.entries(cfg.hosts).forEach(([b,h]) => {
+    if (!isUrl(h)) warnings.push('هوست «' + b + '» مش رابط صحيح (لازم يبدأ بـ http:// أو https://).');
+  });
+  Object.entries(cfg.altHosts).forEach(([b,list]) => list.forEach(h => {
+    if (!isUrl(h)) warnings.push('هوست بديل لـ «' + b + '» مش رابط صحيح: ' + h);
+  }));
+  if (!Object.keys(cfg.hosts).length)
+    warnings.push('مفيش أي هوست — التطبيق هيكمّل بالهوستات اللي في النسخة نفسها.');
+  if (cfg.announcement.enabled && !cfg.announcement.text)
+    warnings.push('الإعلان مفعّل بس النص فاضي، فمش هيظهر حاجة.');
+  if (cfg.maintenance.enabled && !cfg.maintenance.message)
+    warnings.push('وضع الصيانة مفعّل من غير رسالة — اكتب رسالة تطمّن المستخدمين.');
+  if (cfg.maintenance.enabled)
+    warnings.push('تنبيه: وضع الصيانة مفعّل — التطبيق هيوقف عند كل المستخدمين لحد ما تقفله وتنشر نسخة أحدث.');
+  if (cfg.minVersionCode > 0 && !/^https:\/\//.test(cfg.updateUrl))
+    warnings.push('التحديث الإجباري مفعّل بس رابط التحديث مش HTTPS صحيح — التطبيق هيتجاهل الرابط.');
+  if (cfg.updateUrl && !/^https:\/\//.test(cfg.updateUrl))
+    warnings.push('رابط التحديث لازم يكون HTTPS، غير كده التطبيق هيتجاهله.');
+  if (!cfg.signature)
+    warnings.push('الملف مش موقّع. ده تمام بس لو التوقيع مش مفعّل في نسخة التطبيق؛ لو مفعّل، التطبيق هيرفض الملف ده.');
+  return warnings;
+}
+
+function refresh(){
+  const cfg = buildConfig();
+  $('preview').textContent = JSON.stringify(cfg, null, 2);
+  $('warnings').innerHTML = validate(cfg)
+    .map(w => '<div class="note warn">⚠️ ' + w + '</div>').join('');
+}
+document.addEventListener('input', refresh);
+document.addEventListener('change', refresh);
+$('addHostBtn').onclick = () => { addHostRow('', '', []); refresh(); };
+$('bumpBtn').onclick = () => {
+  $('version').value = (parseInt($('version').value, 10) || 0) + 1;
+  $('signature').value = ''; // any edit invalidates the old signature
+  refresh();
+};
+
+/* ---------- download / copy ---------- */
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: type || 'application/json'}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('downloadBtn').onclick = () => {
+  download('config.json', JSON.stringify(buildConfig(), null, 2) + '\n');
+  $('downloadMsg').textContent =
+    'تمام، اتنزّل config.json — ارفعه على الاستضافة مكان القديم بنفس الاسم، واستنى دقيقة وجرّب التطبيق.';
+};
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(buildConfig(), null, 2));
+        $('downloadMsg').textContent = 'اتنسخ المحتوى، الصقه في ملف config.json على الاستضافة.'; }
+  catch(e){ $('downloadMsg').textContent = 'النسخ ما اشتغلش في المتصفح ده — نزّل الملف بدل كده.'; }
+};
+
+/* ---------- signing (WebCrypto, key never leaves this page) ---------- */
+function pemToBytes(pem){
+  const b64 = pem.replace(/-----BEGIN [^-]+-----/g,'')
+                 .replace(/-----END [^-]+-----/g,'').replace(/\s+/g,'');
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function bytesToBase64(bytes){
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function unsignedCanonical(){
+  const cfg = buildConfig();
+  delete cfg.signature;
+  return canonical(cfg);
+}
+$('canonicalBtn').onclick = () => {
+  download('canonical.txt', unsignedCanonical(), 'text/plain');
+  $('signMsg').textContent =
+    'اتنزّل canonical.txt — وقّعه بـ openssl زي ما هو مشروح في REMOTE-CONFIG.md، والصق التوقيع فوق. ما تعدّلش الملف بعد التوقيع.';
+};
+$('signBtn').onclick = async () => {
+  const pem = $('privateKey').value.trim();
+  if (!pem){ $('signMsg').textContent = 'الصق المفتاح الخاص الأول، أو نزّل النص القانوني ووقّعه بـ openssl.'; return; }
+  try {
+    const key = await crypto.subtle.importKey(
+      'pkcs8', pemToBytes(pem),
+      {name:'RSASSA-PKCS1-v1_5', hash:'SHA-256'}, false, ['sign']);
+    const data = new TextEncoder().encode(unsignedCanonical());
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, data);
+    $('signature').value = bytesToBase64(new Uint8Array(sig));
+    $('signMsg').textContent =
+      '✅ اتوقّع. نزّل config.json دلوقتي من غير ما تعدّل أي حاجة — أي تعديل بعد كده هيحتاج توقيع جديد.';
+    refresh();
+  } catch(e){
+    $('signMsg').textContent =
+      'التوقيع فشل — اتأكد إن المفتاح RSA بصيغة PKCS#8 PEM (اللي بيطلع من openssl genpkey).';
+  }
+};
+
+/* ---------- import ---------- */
+function applyConfig(cfg){
+  $('version').value = cfg.version ?? 1;
+  $('defaultTheme').value = cfg.defaultTheme || '';
+  $('annEnabled').checked = !!(cfg.announcement && cfg.announcement.enabled);
+  $('annText').value = (cfg.announcement && cfg.announcement.text) || '';
+  $('maintEnabled').checked = !!(cfg.maintenance && cfg.maintenance.enabled);
+  $('maintMessage').value = (cfg.maintenance && cfg.maintenance.message) || '';
+  $('minVersionCode').value = cfg.minVersionCode ?? 0;
+  $('updateUrl').value = cfg.updateUrl || '';
+  $('signature').value = cfg.signature || '';
+  $('hosts').innerHTML = '';
+  const brands = new Set([...Object.keys(cfg.hosts || {}), ...Object.keys(cfg.altHosts || {})]);
+  if (!brands.size) addHostRow('mrservertv', '', []);
+  brands.forEach(b => addHostRow(b, (cfg.hosts || {})[b] || '',
+    Array.isArray((cfg.altHosts || {})[b]) ? cfg.altHosts[b] : []));
+  refresh();
+}
+function importFromText(text){
+  try {
+    applyConfig(JSON.parse(text));
+    $('importMsg').textContent =
+      '✅ اتستوردت الإعدادات. لو هتعدّل وتنشر، زوّد رقم النسخة ووقّع من جديد لو التوقيع مفعّل.';
+  } catch(e){ $('importMsg').textContent = 'الملف ده مش JSON صحيح — اتأكد إنك اخترت config.json الصح.'; }
+}
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = e => {
+  const f = e.target.files[0];
+  if (f) f.text().then(importFromText);
+};
+$('importTextBtn').onclick = () => importFromText($('importText').value);
+
+/* ---------- local lock (screen lock only, NOT real security) ---------- */
+async function sha256Hex(text){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+async function checkLock(){
+  const saved = localStorage.getItem('rc_admin_lock');
+  if (saved && sessionStorage.getItem('rc_admin_unlocked') !== '1')
+    $('lock').style.display = 'flex';
+}
+$('unlockBtn').onclick = async () => {
+  const saved = localStorage.getItem('rc_admin_lock');
+  if (await sha256Hex($('lockPassword').value) === saved){
+    sessionStorage.setItem('rc_admin_unlocked', '1');
+    $('lock').style.display = 'none';
+  } else $('lockError').textContent = 'كلمة السر غلط، جرّب تاني.';
+};
+$('lockPassword').addEventListener('keydown', e => { if (e.key === 'Enter') $('unlockBtn').click(); });
+$('setLockBtn').onclick = async () => {
+  const pw = $('newLockPassword').value;
+  if (pw.length < 4){ $('lockMsg').textContent = 'اختار كلمة سر ٤ حروف على الأقل.'; return; }
+  localStorage.setItem('rc_admin_lock', await sha256Hex(pw));
+  sessionStorage.setItem('rc_admin_unlocked', '1');
+  $('newLockPassword').value = '';
+  $('lockMsg').textContent = 'اتفعّل القفل المحلي على الجهاز ده. افتكر: ده قفل شاشة بس، مش حماية حقيقية.';
+};
+$('removeLockBtn').onclick = () => {
+  localStorage.removeItem('rc_admin_lock');
+  $('lockMsg').textContent = 'اتلغى القفل المحلي.';
+};
+
+/* ---------- start ---------- */
+addHostRow('mrservertv', 'http://host1.example.com:8080',
+           ['http://host2.example.com:8080', 'http://host3.example.com:8080']);
+refresh();
+checkLock();
+</script>
+</body>
+</html>
