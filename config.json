@@ -1,9 +1,9 @@
 {
-  "version": 2,
+  "version": 3,
   "hosts": {},
   "altHosts": {},
   "announcement": {
-    "enabled": false,
+    "enabled": true,
     "text": "أهلاً بيكم في MR.Server.tv — جرّبوا الثيم الجديد من الإعدادات."
   },
   "maintenance": {
