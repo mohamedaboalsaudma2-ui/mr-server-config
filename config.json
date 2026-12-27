@@ -1,24 +1,17 @@
 {
-  "altHosts": {
-    "mrservertv": [
-      "http://host2.example.com:8080",
-      "http://host3.example.com:8080"
-    ]
-  },
+  "version": 2,
+  "hosts": {},
+  "altHosts": {},
   "announcement": {
     "enabled": false,
     "text": "أهلاً بيكم في MR.Server.tv — جرّبوا الثيم الجديد من الإعدادات."
-  },
-  "defaultTheme": "style_ai",
-  "hosts": {
-    "mrservertv": "http://host1.example.com:8080"
   },
   "maintenance": {
     "enabled": false,
     "message": "بنعمل صيانة سريعة دلوقتي، هنرجع خلال وقت قصير إن شاء الله."
   },
   "minVersionCode": 0,
-  "signature": "",
   "updateUrl": "",
-  "version": 1
+  "defaultTheme": "style_ai",
+  "signature": ""
 }
