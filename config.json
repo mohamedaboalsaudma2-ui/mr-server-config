@@ -1,10 +1,44 @@
 {
-  "version": 3,
+  "version": 4,
   "hosts": {},
   "altHosts": {},
   "announcement": {
     "enabled": true,
     "text": "أهلاً بيكم في MR.Server.tv — جرّبوا الثيم الجديد من الإعدادات."
+  },
+  "announcements": {
+    "mrservertv": {
+      "enabled": true,
+      "text": "أهلاً بيكم في MR.Server.tv — جرّبوا الثيم الجديد من الإعدادات."
+    },
+    "mrserver": {
+      "enabled": false,
+      "text": ""
+    },
+    "onix": {
+      "enabled": true,
+      "text": "أسرة اونكس تتمنى لكم عام سعيد كل عام وانتم بخير"
+    },
+    "spider": {
+      "enabled": true,
+      "text": "أسرة سبايدر تتمنى لكم عام سعيد كل عام وانتم بخير"
+    },
+    "rocket": {
+      "enabled": false,
+      "text": ""
+    },
+    "nova": {
+      "enabled": false,
+      "text": ""
+    },
+    "flash": {
+      "enabled": false,
+      "text": ""
+    },
+    "xtv": {
+      "enabled": false,
+      "text": ""
+    }
   },
   "maintenance": {
     "enabled": false,
