@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "hosts": {},
   "altHosts": {},
   "announcement": {
@@ -44,8 +44,18 @@
     "enabled": false,
     "message": "بنعمل صيانة سريعة دلوقتي، هنرجع خلال وقت قصير إن شاء الله."
   },
-  "minVersionCode": 0,
-  "updateUrl": "",
+  "minVersionCode": 1,
+  "updateUrl": "https:\/\/github.com\/mohamedaboalsaudma2-ui\/mr-server-config\/releases\/latest\/download\/MR.Server.tv.apk",
+  "updateUrls": {
+    "mrservertv": "https:\/\/github.com\/mohamedaboalsaudma2-ui\/mr-server-config\/releases\/latest\/download\/MR.Server.tv.apk",
+    "onix": "https:\/\/github.com\/mohamedaboalsaudma2-ui\/mr-server-config\/releases\/latest\/download\/ONIX.VIP.apk",
+    "spider": "https:\/\/github.com\/mohamedaboalsaudma2-ui\/mr-server-config\/releases\/latest\/download\/SPIDER-PRO.apk"
+  },
+  "minVersionCodes": {
+    "mrservertv": 1,
+    "onix": 1,
+    "spider": 1
+  },
   "defaultTheme": "style_ai",
   "signature": ""
 }
